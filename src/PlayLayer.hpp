@@ -680,7 +680,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
 		std::string debugTextContents = fmt::format(
 			"LevelID: {}\n"
-			"Time: {}\n"
+			"Time: {:.2f}\n"
 			"Attempt: {}\n"
 			"Taps: {}\n"
 			"TimeWarp: {}\n"
@@ -702,7 +702,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 			"Move: {} / {}\n"
 			"Rotate: {} / {}\n"
 			"Scale: {} / {}\n"
-			"ColOp: {} / {}",
+			"ColOp: {} / {}\n",
 			this->m_level->m_levelID.value(),
 			this->m_gameState.m_levelTime,
 			this->m_attempts,

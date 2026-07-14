@@ -1,5 +1,5 @@
 {
-	"geode": "5.4.1",
+	"geode": "5.8.1",
 	"gd": {
 		"win": "2.2081",
 		"mac": "2.2081",
@@ -8,7 +8,7 @@
 	},
 	"id": "raydeeux.infolabeltweaks",
 	"name": "InfoLabelTweaks",
-	"version": "v1.0.10",
+	"version": "v1.0.11",
 	"developer": "RayDeeUx",
 	"description": "Adds additional information to GD's Info Label. (Formerly part of ErysEdits.)",
 	"settings": {
@@ -200,9 +200,25 @@
 		},
 		"totalTime": {
 			"name": "Include Total Time",
-			"description": "<cp>Platformer levels only.</c>\n\nIncludes the total time spent during your current session in a level (stylized like <cy>[this]</c>) next to your \"Time\" label (which shows the duration of your current attempt).",
+			"description": "Includes the total time spent during your current session in a level (stylized like <cy>[this]</c>) next to your \"Time\" label (which shows the duration of your current attempt).",
 			"type": "bool",
 			"default": true
+		},
+		"timeDecimalPoints": {
+			"name": "Level/Attempt Time Decimal Point Count",
+			"type": "int",
+			"default": 2,
+			"min": 1,
+			"max": 15,
+			"control": {
+				"input": true,
+				"slider": true,
+				"arrows": true,
+				"big-arrows": true,
+				"arrow-step": 1,
+				"big-arrow-step": 5,
+				"slider-step": 1
+			}
 		},
 		"affectedByForces": {
 			"name": "Affected by Forces",
@@ -221,6 +237,22 @@
 			"description": "Adds four decimal points to the player's X and Y positions in the first section.\n\n<cy>If you want accurate player positions while your player's X or Y position is in the negatives, consider buying MegaHack v8 instead; levels won't let you get there anyways without a start position.</c>",
 			"type": "bool",
 			"default": true
+		},
+		"accuratePositionNumDecimals": {
+			"name": "Accurate Player Position Decimal Point Count",
+			"type": "int",
+			"default": 4,
+			"min": 1,
+			"max": 15,
+			"control": {
+				"input": true,
+				"slider": true,
+				"arrows": true,
+				"big-arrows": true,
+				"arrow-step": 1,
+				"big-arrow-step": 5,
+				"slider-step": 1
+			}
 		},
 		"velocityPlayer": {
 			"name": "Include Velocity",

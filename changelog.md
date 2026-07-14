@@ -1,4 +1,8 @@
 ## InfoLabelTweaks Changelog
+## v1.0.11
+- Added options to adjust decimal point accuracy with attempt time/level time and X/Y position.
+- Adjust information shown from enabling  `Include Total Time`  .
+- Change the information displayed for player X velocity to avoid showing redundant information in Classic mode levels.
 ## v1.0.10
 - Fix some bugs and oversights.
 ## v1.0.9

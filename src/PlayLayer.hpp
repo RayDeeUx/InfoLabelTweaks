@@ -143,6 +143,8 @@ class $modify(MyPlayLayer, PlayLayer) {
 		float chromaDebugTextSpeed;
 
 		int64_t customFont;
+		int64_t accuratePositionNumDecimals;
+		int64_t timeDecimalPoints;
 
 		std::string customFooter;
 	};
@@ -218,6 +220,8 @@ class $modify(MyPlayLayer, PlayLayer) {
 		fields->chromaDebugTextSpeed = Utils::getDouble("chromaDebugTextSpeed");
 
 		fields->customFont = Utils::getInt("customFont");
+		fields->accuratePositionNumDecimals = std::clamp<int64_t>(Utils::getInt("accuratePositionNumDecimals"), 1, 15);
+		fields->timeDecimalPoints = std::clamp<int64_t>(Utils::getInt("timeDecimalPoints"), 1, 15);
 
 		fields->customFooter = Utils::getString("customFooter");
 	}
@@ -295,11 +299,11 @@ class $modify(MyPlayLayer, PlayLayer) {
 		// proof: https://discord.com/channels/911701438269386882/911702535373475870/1322321142819586099
 		std::tm timeInfo;
 		std::time_t epoch = 0;
-#ifdef GEODE_IS_WINDOWS
+		#ifdef GEODE_IS_WINDOWS
 		localtime_s(&timeInfo, &epoch);
-#else
+		#else
 		localtime_r(&epoch, &timeInfo);
-#endif
+		#endif
 		if (timeInfo.tm_hour == 0 && timeInfo.tm_min == 0) return "UTC";
 		char sign = timeInfo.tm_hour >= 12 ? '-' : timeInfo.tm_hour > 0 ? '+' : ' ';
 		int hour = timeInfo.tm_hour >= 12 ? 24 - timeInfo.tm_hour : timeInfo.tm_hour;
@@ -423,8 +427,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
 		if (fields->velocityPlayer) {
 			int veloAccuracy = fields->accuratePlayer ? 2 : 1;
-			float xVelo = thePlayer->m_isPlatformer ? thePlayer->m_platformerXVelocity : thePlayer->m_playerSpeed;
-			std::string xVeloStr = fmt::format("{:.{}f}", xVelo, veloAccuracy);
+			std::string xVeloStr = fmt::format("{:.{}f}", thePlayer->getCurrentXVelocity(), veloAccuracy);
 			std::string yVeloStr = fmt::format("{:.{}f}", thePlayer->m_yVelocity, veloAccuracy);
 			if (!fields->isDual) fullVelocity = fmt::format("Velo: <{}, {}>", xVeloStr, yVeloStr);
 			else fullVelocity = fmt::format(" / Velo: <{}, {}>", xVeloStr, yVeloStr);
@@ -680,7 +683,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 
 		std::string debugTextContents = fmt::format(
 			"LevelID: {}\n"
-			"Time: {:.2f}\n"
+			"Time: {:.{}f}\n"
 			"Attempt: {}\n"
 			"Taps: {}\n"
 			"TimeWarp: {}\n"
@@ -705,6 +708,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 			"ColOp: {} / {}\n",
 			this->m_level->m_levelID.value(),
 			this->m_gameState.m_levelTime,
+			fields->timeDecimalPoints,
 			this->m_attempts,
 			this->m_clicks,
 			this->m_gameState.m_timeWarp,
@@ -764,12 +768,12 @@ class $modify(MyPlayLayer, PlayLayer) {
 				); // jump count from playlayer members: m_jump
 			}
 		}
-		if (fields->totalTime && m_level->isPlatformer()) {
+		if (fields->totalTime) {
 			std::smatch match;
 			if (std::regex_search(debugTextContents, match, timeLabelRegex))
 				debugTextContents = replaceXWithYInZ(
 					"Time: \\d+(\\.\\d+)?\nAttempt: ",
-					fmt::format("Time: {} [{}]\nAttempt: ", match[1].str(), fmt::format("{:.2f}", m_gameState.m_levelTime)),
+					fmt::format("Time: {} [{}]\nAttempt: ", match[1].str(), fmt::format("{:.{}f}", m_gameState.m_totalTime, fields->timeDecimalPoints)),
 					debugTextContents
 				); // attempt time from playlayer gamestate member: m_gameState.m_levelTime
 		}
@@ -792,8 +796,8 @@ class $modify(MyPlayLayer, PlayLayer) {
 				); // worst case scenario: m_gravityMod
 		}
 		if (fields->accuratePosition) {
-			debugTextContents = replaceXWithYInZ("\nX: (\\d)+\n", fmt::format("\nX: {:.4f}\n", m_player1->m_position.x), debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nY: (\\d)+\n", fmt::format("\nY: {:.4f}\n", m_player1->m_position.y), debugTextContents);
+			debugTextContents = replaceXWithYInZ("\nX: (\\d)+\n", fmt::format("\nX: {:.{}f}\n", m_player1->m_position.x, fields->accuratePositionNumDecimals), debugTextContents);
+			debugTextContents = replaceXWithYInZ("\nY: (\\d)+\n", fmt::format("\nY: {:.{}f}\n", m_player1->m_position.y, fields->accuratePositionNumDecimals), debugTextContents);
 		}
 		if (fields->playerStatus)
 			debugTextContents = replaceXWithYInZ(

@@ -48,7 +48,7 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 			}
 			const int songID = geode::utils::numFromString<int>(match[fields->desiredIndexForFileName].str()).unwrapOr(-1);
 			if (MusicDownloadManager* mdm = MusicDownloadManager::sharedState(); Utils::getBool("advancedSongInfo") && mdm && songID > 0) {
-				if (SongObjectInfo* soi = mdm->getSongInfoObject(songID); soi) {
+				if (SongInfoObject* soi = mdm->getSongInfoObject(songID); soi) {
 					return fmt::format("{} by {} ({}.{})", static_cast<std::string>(soi->m_songName), static_cast<std::string>(soi->m_extraArtistNames).empty() ? static_cast<std::string>(soi->m_artistName) : fmt::format("{} and others", static_cast<std::string>(soi->m_artistName)), match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 				}
 			}

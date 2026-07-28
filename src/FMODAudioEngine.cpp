@@ -56,8 +56,9 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 			} else {
 				result = fmt::format("{}.{}", match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 			}
-			if (mdm->isSongDownloaded(songID)) return result;
-			return result.append(" {Not downloaded!}");
+			if (mdm->isSongDownloaded(songID) || mdm->isResourceSong(songID)) return result;
+			if (songID > 0) return result.append(" {Not downloaded!}");
+			return result;
 		}
 		return path;
 	}

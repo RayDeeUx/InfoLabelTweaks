@@ -292,9 +292,15 @@
 		},
 		"audioFromMods": {
 			"name": "Include Songs/Effects from Mods",
-			"description": "If \"Show Most Recent Song/Effect\" is enabled, songs and SFX file names from other Geode mods will appear in the Audio section. Disabling this will simply show \"[Geode mod]\" instead.\n\n<cy>This setting is currently unavailable on macOS.</c>",
+			"description": "If \"Show Most Recent Song/Effect\" is enabled, songs and SFX file names from other Geode mods will appear in the Audio section. Disabling this will simply show \"[Geode mod]\" instead.",
 			"type": "bool",
 			"default": true
+		},
+		"advancedSongInfo": {
+			"name": "Show Advanced Song Info",
+			"description": "If \"Show Most Recent Song/Effect\" is enabled, songs will include name and artist information. Disabling this will simply show the song's file name instead.",
+			"type": "bool",
+			"default": false
 		},
 		"cameraProperties": {
 			"name": "Camera Properties",

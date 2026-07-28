@@ -49,15 +49,17 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 			std::string result = "";
 			const int songID = geode::utils::numFromString<int>(match[fields->desiredIndexForFileName].str()).unwrapOr(-1);
 			MusicDownloadManager* mdm = MusicDownloadManager::sharedState();
+			bool isSong = false;
 			if (Utils::getBool("advancedSongInfo") && mdm && songID > 0) {
 				if (SongInfoObject* soi = mdm->getSongInfoObject(songID); soi) {
+					isSong = true;
 					result = fmt::format("{} by {} ({}.{})", static_cast<std::string>(soi->m_songName), soi->m_artistIDs.size() < 1 ? static_cast<std::string>(soi->m_artistName) : fmt::format("{} and others", static_cast<std::string>(soi->m_artistName)), match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 				}
 			} else {
 				result = fmt::format("{}.{}", match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 			}
 			if (mdm->isSongDownloaded(songID) || mdm->isResourceSong(songID)) return result;
-			if (songID > 0) return result.append(" {Not downloaded!}");
+			if (songID > 0 && isSong) return result.append(" {Not downloaded!}");
 			return result;
 		}
 		return path;

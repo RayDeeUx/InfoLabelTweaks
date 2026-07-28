@@ -51,13 +51,13 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 			MusicDownloadManager* mdm = MusicDownloadManager::sharedState();
 			if (Utils::getBool("advancedSongInfo") && mdm && songID > 0) {
 				if (SongInfoObject* soi = mdm->getSongInfoObject(songID); soi) {
-					result = fmt::format("{} by {} ({}.{})", static_cast<std::string>(soi->m_songName), static_cast<std::string>(soi->m_extraArtistNames).empty() ? static_cast<std::string>(soi->m_artistName) : fmt::format("{} and others", static_cast<std::string>(soi->m_artistName)), match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
+					result = fmt::format("{} by {} ({}.{})", static_cast<std::string>(soi->m_songName), soi->m_artistIDs.size() < 1 ? static_cast<std::string>(soi->m_artistName) : fmt::format("{} and others", static_cast<std::string>(soi->m_artistName)), match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 				}
 			} else {
 				result = fmt::format("{}.{}", match[fields->desiredIndexForFileName].str(), match[fields->desiredIndexForFileName + 1].str());
 			}
 			if (mdm->isSongDownloaded(songID)) return result;
-			return result.append("{Not Downloaded!}");
+			return result.append(" {Not downloaded!}");
 		}
 		return path;
 	}

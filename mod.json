@@ -1,5 +1,5 @@
 {
-	"geode": "5.8.1",
+	"geode": "5.10.1",
 	"gd": {
 		"win": "2.2081",
 		"mac": "2.2081",
@@ -8,8 +8,9 @@
 	},
 	"id": "raydeeux.infolabeltweaks",
 	"name": "InfoLabelTweaks",
-	"version": "v1.0.12",
+	"version": "v1.0.13",
 	"developer": "RayDeeUx",
+	"repository": "https://codeberg.org/RayDeeUx/InfoLabelTweaks",
 	"description": "Adds additional information to GD's Info Label. (Formerly part of ErysEdits.)",
 	"settings": {
 		"enabled": {

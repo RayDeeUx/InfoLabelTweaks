@@ -1,4 +1,6 @@
 ## InfoLabelTweaks Changelog
+## v1.0.13
+- Minor refactors.
 ## v1.0.12
 - Added option to show more infomation about a song.
 - Added indicator for when a supposedly playing song is not downloaded.

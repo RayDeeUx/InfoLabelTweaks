@@ -1,8 +1,9 @@
 #pragma once
+
 #include <Geode/modify/PlayLayer.hpp>
 #include "Utils.hpp"
 #include "Manager.hpp"
-#include <regex>
+#include <ctre.hpp>
 #include <vector>
 #include <algorithm>
 #include <random>
@@ -66,7 +67,6 @@ class $modify(MyPlayLayer, PlayLayer) {
 		std::string hIDeSet = "";
 		CCNode* debugText = nullptr;
 
-		std::string endsWithArea = "\n-- Area --\n";
 		std::vector<std::string> hIDeVector = {
 			"It's locked!", "Shh...",
 			"Nonzero", "Streisand",
@@ -446,7 +446,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 		std::string fullPlayerStatus = fmt::format("{:.1f}x {}\n{}", thePlayer->m_playerSpeed, status, posVeloRot);
 
 		// last hurrah, removing dangling decimals
-		fullPlayerStatus = replaceXWithYInZ("\\.0+0", "", fullPlayerStatus);
+		fullPlayerStatus = replaceXWithYInZ<R"(\.0+)">("", fullPlayerStatus);
 
 		return fullPlayerStatus;
 	}
@@ -580,8 +580,25 @@ class $modify(MyPlayLayer, PlayLayer) {
 		std::shuffle(fields->hIDeVector.begin(), fields->hIDeVector.end(), randomSeed);
 		return fields->hIDeVector.front();
 	}
-	static std::string replaceXWithYInZ(const std::string& forRegex, const std::string& replacement, const std::string& mainString) {
-		return std::regex_replace(mainString, std::regex(forRegex), replacement);
+	template <ctll::fixed_string Pattern>
+	static std::string replaceXWithYInZ(const std::string& replacement, const std::string& mainString) {
+		std::string result;
+		std::size_t cursor = 0;
+
+		for (const auto match : ctre::range<Pattern>(mainString)) {
+			const std::string_view matched = match.get<0>().to_view();
+
+			const std::size_t position = mainString.find(matched, cursor);
+			if (position == std::string_view::npos) break;
+
+			result.append(mainString.substr(cursor, position - cursor));
+			result.append(replacement);
+
+			cursor = position + matched.size();
+		}
+
+		result.append(mainString.substr(cursor));
+		return result;
 	}
 	void onQuit() {
 		const auto fields = m_fields.self();
@@ -730,77 +747,71 @@ class $modify(MyPlayLayer, PlayLayer) {
 			this->m_areaColorCountTotalDisplay, this->m_areaColorCountDisplay
 		);
 
-		if (fields->logDebugText)
-			log::info("\n--- LOGGED DEBUG TEXT [BEFORE INFOLABELTWEAKS] ---\n{}", debugTextContents);
+		if (fields->logDebugText) log::info("\n--- LOGGED DEBUG TEXT [BEFORE INFOLABELTWEAKS] ---\n{}", debugTextContents);
 		if (fields->isDual && fields->playerStatus) {
-			debugTextContents = replaceXWithYInZ("\nX: \\d+\nY:", "\nY:", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nY: \\d+\nActive:", "\nActive:", debugTextContents);
+			debugTextContents = replaceXWithYInZ<R"(\nX: \d+\nY:)">("\nY:", debugTextContents);
+			debugTextContents = replaceXWithYInZ<R"(\nY: \d+\nActive:)">("\nActive:", debugTextContents);
 		}
-		if (fields->currentChannel)
-			debugTextContents = replaceXWithYInZ(
+		if (fields->currentChannel) {
+			debugTextContents = geode::utils::string::replace(
+				debugTextContents,
 				"\n-- Audio --",
-				fmt::format("\nChannel: {}\n-- Audio --", m_gameState.m_currentChannel),
-				debugTextContents
+				fmt::format("\nChannel: {}\n-- Audio --", m_gameState.m_currentChannel)
 			);
-		if (fields->lastPlayedAudio)
-			debugTextContents = replaceXWithYInZ(
-				"\n(\r)?-- Audio --\nSongs: ",
+		}
+		if (fields->lastPlayedAudio) {
+			debugTextContents = replaceXWithYInZ<R"(\n(\r)?-- Audio --\nSongs: )">(
 				fmt::format("\n-- Audio --\nLast Song: {}\nLast SFX: {}\nSongs: ", fields->manager->lastPlayedSong, fields->manager->lastPlayedEffect),
 				debugTextContents
 			);
+		}
 		if (fields->hIDe && (m_level->m_levelType == GJLevelType::Editor || m_level->m_unlisted)) {
-			std::smatch match;
-			if (std::regex_search(debugTextContents, match, levelIDRegex)) {
-				debugTextContents = replaceXWithYInZ(
-					"LevelID: \\d+\nTime: ",
+			if (static_cast<bool>(ctre::search<R"(?:Level ?ID: (?:\d+))", ctre::case_insensitive>(debugTextContents))) {
+				debugTextContents = replaceXWithYInZ<R"(LevelID: \d+\nTime: )">(
 					fmt::format("LevelID: [{}]\nTime: ", fields->hIDeSet),
 					debugTextContents
 				);
 			}
 		}
 		if (fields->jumps) {
-			std::smatch match;
-			if (std::regex_search(debugTextContents, match, tapsCountRegex)) {
-				debugTextContents = replaceXWithYInZ(
-					"Taps: \\d+\nTimeWarp: ",
-					fmt::format("Taps: {} [{}]\nTimeWarp: ", match[1].str(), m_jumps),
+			if (auto match = ctre::search<R"(Taps: (\d+)\n)", ctre::case_insensitive>(debugTextContents)) {
+				debugTextContents = replaceXWithYInZ<R"(Taps: \d+\nTimeWarp: )">(
+					fmt::format("Taps: {} [{}]\nTimeWarp: ", match.get<1>().to_string(), m_jumps),
 					debugTextContents
 				); // jump count from playlayer members: m_jump
 			}
 		}
 		if (fields->totalTime) {
-			std::smatch match;
-			if (std::regex_search(debugTextContents, match, timeLabelRegex))
-				debugTextContents = replaceXWithYInZ(
-					"Time: \\d+(\\.\\d+)?\nAttempt: ",
-					fmt::format("Time: {} [{}]\nAttempt: ", match[1].str(), fmt::format("{:.{}f}", m_gameState.m_totalTime, fields->timeDecimalPoints)),
+			if (auto match = ctre::search<R"(Time: (\d+(\.\d+)?))", ctre::case_insensitive>(debugTextContents)) {
+				debugTextContents = replaceXWithYInZ<R"(Time: \d+(\.\d+)?\nAttempt: )">(
+					fmt::format("Time: {} [{}]\nAttempt: ", match.get<1>().to_string(), fmt::format("{:.{}f}", m_gameState.m_totalTime, fields->timeDecimalPoints)),
 					debugTextContents
 				); // attempt time from playlayer gamestate member: m_gameState.m_levelTime
+			}
 		}
 		if (fields->totalAttempts) {
-			std::smatch match;
-			if (std::regex_search(debugTextContents, match, attemptCountRegex))
-				debugTextContents = replaceXWithYInZ(
-					"Attempts?: \\d+\nTaps: ",
-					fmt::format("Attempt: {} / {}\nTaps: ", match[1].str(), m_level->m_attempts.value()),
+			if (auto match = ctre::search<R"(Attempts?: (\d+))", ctre::case_insensitive>(debugTextContents)) {
+				debugTextContents = replaceXWithYInZ<R"(Attempts?: \d+\nTaps: )">(
+					fmt::format("Attempt: {} / {}\nTaps: ", match.get<1>().to_string(), m_level->m_attempts.value()),
 					debugTextContents
 				); // total attempt count: m_level->m_attempts.value() [playlayer]
+			}
 		}
 		if (fields->affectedByForces && forcesExist) {
-			std::smatch match;
-			if (std::regex_search(debugTextContents, match, gravityModRegex))
-				debugTextContents = replaceXWithYInZ(
-					"Gravity: \\d+(\\.\\d+)?\nX: ",
-					fmt::format("Gravity: [{}]\nX: ", match[1].str()),
+			if (auto match = ctre::search<R"(Gravity: (\d+(\.\d+)?))", ctre::case_insensitive>(debugTextContents)) {
+				debugTextContents = replaceXWithYInZ<R"(Gravity: \d+(\.\d+)?\nX: )">(
+					fmt::format("Gravity: [{}]\nX: ", match.get<1>().to_string()),
 					debugTextContents
 				); // worst case scenario: m_gravityMod
+			}
 		}
 		if (fields->accuratePosition) {
-			debugTextContents = replaceXWithYInZ("\nX: (\\d)+\n", fmt::format("\nX: {:.{}f}\n", m_player1->m_position.x, fields->accuratePositionNumDecimals), debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nY: (\\d)+\n", fmt::format("\nY: {:.{}f}\n", m_player1->m_position.y, fields->accuratePositionNumDecimals), debugTextContents);
+			debugTextContents = replaceXWithYInZ<R"(\nX: (\d)+\n)">(fmt::format("\nX: {:.{}f}\n", m_player1->m_position.x, fields->accuratePositionNumDecimals), debugTextContents);
+			debugTextContents = replaceXWithYInZ<R"(\nY: (\d)+\n)">(fmt::format("\nY: {:.{}f}\n", m_player1->m_position.y, fields->accuratePositionNumDecimals), debugTextContents);
 		}
-		if (fields->playerStatus)
-			debugTextContents = replaceXWithYInZ(
+		if (fields->playerStatus) {
+			debugTextContents = geode::utils::string::replace(
+				debugTextContents,
 				"\n-- Audio --",
 				(fields->isDual) ? fmt::format(
 					"\nP1 Status: {}\nP2 Status: {}\n-- Audio --",
@@ -809,85 +820,94 @@ class $modify(MyPlayLayer, PlayLayer) {
 				) : fmt::format(
 					"\nStatus: {}\n-- Audio --",
 					buildPlayerStatusString(m_player1)
-				),
-				debugTextContents
+				)
 			);
-		if (fields->levelTraits)
-			debugTextContents = replaceXWithYInZ(
+		}
+		if (fields->levelTraits) {
+			debugTextContents = geode::utils::string::replace(
+				debugTextContents,
 				"\n-- Audio --",
-				fmt::format("\nLevel: {}\n-- Audio --", buildLevelTraitsString()),
-				debugTextContents
+				fmt::format("\nLevel: {}\n-- Audio --", buildLevelTraitsString())
 			);
+		}
 		if (fields->conditionalValues) {
 			// cannot condense into one regex per situation it seems
-			debugTextContents = replaceXWithYInZ("\nTimeWarp: 1\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nGravity: 1\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nGradients: 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nParticles: 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nChannel: 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nMove: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nSongs: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nSFX: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nRotate: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nScale: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nFollow: 0\n", "\n", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\n-- Perf --\n--", "\n--", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nMove: 0 / 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nRotate: 0 / 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nScale: 0 / 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nFollow: 0 / 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\nColOp: 0 / 0", "", debugTextContents);
-			debugTextContents = replaceXWithYInZ("\n-- Audio --\n--", "\n--", debugTextContents);
-			if (debugTextContents.ends_with(fields->endsWithArea)) debugTextContents = replaceXWithYInZ(fields->endsWithArea, "\n", debugTextContents);
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nTimeWarp: 1\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nGravity: 1\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nGradients: 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nParticles: 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nChannel: 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nMove: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nSongs: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nSFX: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nRotate: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nScale: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nFollow: 0\n", "\n");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\n-- Perf --\n--", "\n--");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nMove: 0 / 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nRotate: 0 / 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nScale: 0 / 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nFollow: 0 / 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nColOp: 0 / 0", "");
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\n-- Audio --\n--", "\n--");
+			if (geode::utils::string::endsWith(debugTextContents, "\n-- Area --\n")) {
+				debugTextContents = geode::utils::string::replace(debugTextContents, "\n-- Area --\n", "\n");
+			}
 		}
 		if (fields->compactGameplay) {
-			debugTextContents = replaceXWithYInZ("\nTaps: ", " | Taps: ", debugTextContents); // Attempt and Taps
-			if (xContainedInY("TimeWarp", debugTextContents))
-				debugTextContents = replaceXWithYInZ("\nGravity: ", " | Gravity: ", debugTextContents); // TimeWarp and Gravity
-			if (xContainedInY("Gradients", debugTextContents) || xContainedInY("Active", debugTextContents))
-				debugTextContents = replaceXWithYInZ("\nParticles: ", " | Particles: ", debugTextContents); // Gradients and Particles
-			debugTextContents = replaceXWithYInZ("\nY: ", " | Y: ", debugTextContents); // X and Y position
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nTaps: ", " | Taps: "); // Attempt and Taps
+			if (xContainedInY("TimeWarp", debugTextContents)) {
+				debugTextContents = geode::utils::string::replace(debugTextContents, "\nGravity: ", " | Gravity: "); // TimeWarp and Gravity
+			}
+			if (xContainedInY("Gradients", debugTextContents) || xContainedInY("Active", debugTextContents)) {
+				debugTextContents = geode::utils::string::replace(debugTextContents, "\nParticles: ", " | Particles: "); // Gradients and Particles
+			}
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nY: ", " | Y: "); // X and Y position
 		}
-		if (fields->compactAudio && xContainedInY("Songs", debugTextContents))
-			debugTextContents = replaceXWithYInZ("\nSFX: ", " | SFX: ", debugTextContents);
-		if (fields->expandPerformance)
-			debugTextContents = replaceXWithYInZ("-- Perf --", "-- Performance --", debugTextContents);
-		if (fields->tapsToClicks)
-			debugTextContents = replaceXWithYInZ("Taps: ", (m_level->isPlatformer()) ? "Actions: " : "Clicks: ", debugTextContents);
-		if (fields->fixLevelIDLabel)
-			debugTextContents = replaceXWithYInZ("LevelID: ", "Level ID: ", debugTextContents);
-		if (fields->pluralAttempts)
-			debugTextContents = replaceXWithYInZ("Attempt: ", "Attempts: ", debugTextContents);
+		if (fields->compactAudio && xContainedInY("Songs", debugTextContents)) {
+			debugTextContents = geode::utils::string::replace(debugTextContents, "\nSFX: ", " | SFX: ");
+		}
+		if (fields->expandPerformance) {
+			debugTextContents = geode::utils::string::replace(debugTextContents, "-- Perf --", "-- Performance --");
+		}
+		if (fields->tapsToClicks) {
+			debugTextContents = geode::utils::string::replace(debugTextContents, "Taps: ", (m_level->isPlatformer()) ? "Actions: " : "Clicks: ");
+		}
+		if (fields->fixLevelIDLabel) {
+			debugTextContents = geode::utils::string::replace(debugTextContents, "LevelID: ", "Level ID: ");
+		}
+		if (fields->pluralAttempts) {
+			debugTextContents = geode::utils::string::replace(debugTextContents, "Attempt: ", "Attempts: ");
+		}
 		if (fields->fps || fields->lastKey) {
-			std::string fps = fields->fps ?
-				fmt::format("FPS: {:.0f}", CCDirector::get()->m_fFrameRate) : "";
-			std::string lastKey = fields->lastKey ?
-				fmt::format("Last Key: {}", fields->manager->lastKeyName) : "";
-			std::string merger = "";
-			if (!fps.empty() && !lastKey.empty())
-				merger = fields->compactGameplay ? " | " : "\n";
+			std::string fps = fields->fps ? fmt::format("FPS: {:.0f}", CCDirector::get()->m_fFrameRate) : "";
+			std::string lastKey = fields->lastKey ? fmt::format("Last Key: {}", fields->manager->lastKeyName) : "";
+			std::string merger = (!fps.empty() && !lastKey.empty()) ? (fields->compactGameplay ? " | " : "\n") : "";
 			debugTextContents = fmt::format("{}{}{}\n{}", fps, merger, lastKey, debugTextContents);
 		}
-		if (fields->gameplayHeader)
+		if (fields->gameplayHeader) {
 			debugTextContents = fmt::format("-- Gameplay --\n{}", debugTextContents);
-		if (fields->cameraProperties)
+		}
+		if (fields->cameraProperties) {
 			debugTextContents = debugTextContents.append(fmt::format("{}\n", buildCameraPropertiesString()));
-		if (fields->geodeInfo)
+		}
+		if (fields->geodeInfo) {
 			debugTextContents = debugTextContents.append(fmt::format("{}\n", buildGeodeLoaderString(fields->manager)));
-		if (fields->miscInfo)
+		}
+		if (fields->miscInfo) {
 			debugTextContents = debugTextContents.append(fmt::format("{}\n", buildMiscInfoString()));
+		}
 		const std::string& customFooter = fields->customFooter;
 		if (!customFooter.empty()) {
-			std::smatch match;
-			if (std::regex_search(customFooter, match, asciiOnlyMaxTwentyRegex))
+			if (static_cast<bool>(ctre::search<R"([\x00-\x7F]{0,20})", ctre::case_insensitive>(customFooter.empty))) {
 				debugTextContents = debugTextContents.append(fmt::format("-- [{}] --", (customFooter.length() > 20) ? customFooter.substr(20) : customFooter));
+			}
 		}
 
 		// last hurrah
-		debugTextContents = replaceXWithYInZ("\n\n", "\n", debugTextContents);
+		debugTextContents = geode::utils::string::replace(debugTextContents, "\n\n", "\n");
 		debugTextNode->setString(debugTextContents.c_str());
 
-		if (fields->logDebugText)
-			log::info("\n--- LOGGED DEBUG TEXT [AFTER INFOLABELTWEAKS] ---\n{}", debugTextContents);
+		if (fields->logDebugText) log::info("\n--- LOGGED DEBUG TEXT [AFTER INFOLABELTWEAKS] ---\n{}", debugTextContents);
 	}
 };

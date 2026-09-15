@@ -579,7 +579,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 		std::size_t cursor = 0;
 
 		for (const auto match : ctre::range<Pattern>(mainString)) {
-			const std::string_view matched = match.get<0>().to_view();
+			const std::string_view matched = match.template get<0>().to_view();
 
 			const std::size_t position = mainString.find(matched, cursor);
 			if (position == std::string_view::npos) break;
@@ -892,7 +892,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 		}
 		const std::string& customFooter = fields->customFooter;
 		if (!customFooter.empty()) {
-			if (static_cast<bool>(ctre::search<R"([\x00-\x7F]{0,20})", ctre::case_insensitive>(customFooter.empty))) {
+			if (static_cast<bool>(ctre::search<R"([\x00-\x7F]{0,20})", ctre::case_insensitive>(customFooter))) {
 				debugTextContents = debugTextContents.append(fmt::format("-- [{}] --", (customFooter.length() > 20) ? customFooter.substr(20) : customFooter));
 			}
 		}

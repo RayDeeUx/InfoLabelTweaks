@@ -46,13 +46,6 @@ ColOp: 0 / 0
 
 */
 
-static std::regex tapsCountRegex(R"(Taps: (\d+)\n)", std::regex::optimize | std::regex::icase);
-static std::regex timeLabelRegex(R"(Time: (\d+(\.\d+)?))", std::regex::optimize | std::regex::icase);
-static std::regex gravityModRegex(R"(Gravity: (\d+(\.\d+)?))", std::regex::optimize | std::regex::icase);
-static std::regex levelIDRegex(R"(Level ?ID: (\d+))", std::regex::optimize | std::regex::icase);
-static std::regex attemptCountRegex(R"(Attempts?: (\d+))", std::regex::optimize | std::regex::icase);
-static std::regex asciiOnlyMaxTwentyRegex(R"([\x00-\x7F]{0,20})", std::regex::optimize | std::regex::icase);
-
 class $modify(MyPlayLayer, PlayLayer) {
 	struct Fields {
 		Manager* manager = Manager::getSharedInstance();

@@ -759,7 +759,7 @@ class $modify(MyPlayLayer, PlayLayer) {
 			);
 		}
 		if (fields->hIDe && (m_level->m_levelType == GJLevelType::Editor || m_level->m_unlisted)) {
-			if (static_cast<bool>(ctre::search<R"(?:Level ?ID: (?:\d+))", ctre::case_insensitive>(debugTextContents))) {
+			if (static_cast<bool>(ctre::search<R"(Level ?ID: \d+)", ctre::case_insensitive>(debugTextContents))) {
 				debugTextContents = replaceXWithYInZ<R"(LevelID: \d+\nTime: )">(
 					fmt::format("LevelID: [{}]\nTime: ", fields->hIDeSet),
 					debugTextContents

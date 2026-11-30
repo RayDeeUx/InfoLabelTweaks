@@ -1,4 +1,6 @@
 ## InfoLabelTweaks Changelog
+## v1.0.14
+- 2.2091 as a game update was a net negative.
 ## v1.0.13
 - Minor refactors.
 ## v1.0.12

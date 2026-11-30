@@ -64,7 +64,7 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 		}
 		return path;
 	}
-	FMODSound* preloadEffect(gd::string path) {
+	FMODSound* preloadEffect(std::string path) {
 		const auto fields = m_fields.self();
 		FMODSound* result = FMODAudioEngine::sharedEngine()->preloadEffect(path);
 		if (!Utils::modEnabled() || !PlayLayer::get()) return result; // ignore if mod disabled, and dont record files outside of playlayer. should've done this sooner
@@ -72,7 +72,7 @@ class $modify(MyFMODAudioEngine, FMODAudioEngine) {
 		Manager::getSharedInstance()->lastPlayedEffect = MyFMODAudioEngine::parsePath(static_cast<std::string>(path));
 		return result;
 	}
-	FMOD::Sound* preloadMusic(gd::string path, bool p1, int p2) {
+	FMOD::Sound* preloadMusic(std::string path, bool p1, int p2) {
 		const auto fields = m_fields.self();
 		FMOD::Sound* result = FMODAudioEngine::sharedEngine()->preloadMusic(path, p1, p2);
 		// FMODAudioEngine::sharedEngine()->loadMusic(path, speed, p2, volume, shouldLoop, p5, p6);
